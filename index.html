@@ -1857,18 +1857,30 @@ function dbSub(k){
  const mk='ms-db-mig-'+k;
  DBX.doc('cenario/'+k).onSnapshot(sn=>{
   let d=sn.exists?sn.data():undefined,mig=false;try{mig=!!localStorage.getItem(mk)}catch(e){}
-  if(CANW&&!mig){try{localStorage.setItem(mk,'1')}catch(e){}const m=dbMerge(k,d);if(JSON.stringify(m)!==JSON.stringify(d)){DBA[k](m);DBS[k]='';dbPush(k);dbRefresh(k)}else REM[k]=d;if(d)REM[k]=d;return}
+  if(CANW&&!mig){try{localStorage.setItem(mk,'1')}catch(e){}const m=dbMerge(k,d);if(JSON.stringify(m)!==JSON.stringify(d)){DBA[k](m);DBS[k]='';dbPush(k);dbRefresh(k)}else{if(d){DBA[k](d);DBS[k]=JSON.stringify(d);dbRefresh(k)}REM[k]=d}if(d)REM[k]=d;return}
   if(!sn.exists)return;
   REM[k]=d;const s=JSON.stringify(d);if(s===DBS[k])return;
   DBS[k]=s;DBA[k](d);try{localStorage.setItem(DBL[k],JSON.stringify(k==='fin'?d.ids:k==='guests'||k==='evx'?d.list:d.v))}catch(e){}
   dbRefresh(k)},
  e=>{if(e&&e.code!=='unavailable')dbToast('Banco indisponível ('+e.code+'). Mostrando o que está neste navegador.')});
 }
+/* banco compartilhado fora do Claude (link do GitHub): Firebase Realtime Database por REST.
+   FBURL: endereço do banco, ex. https://NOME-default-rtdb.firebaseio.com ; também aceita ?fb=ENDEREÇO na primeira abertura (fica guardado no navegador) */
+const FBURL='';
+function fbShim(base){
+ const u=k=>base+'/cenario/'+k+'.json';
+ return {doc(path){const k=path.split('/').pop();return {
+  set:d=>fetch(u(k),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({j:JSON.stringify(d),t:Date.now()})}).then(r=>{if(!r.ok)throw{code:'http-'+r.status}}),
+  onSnapshot(ok,err){let last=null,stop=false;let n=0;const pull=()=>{if(stop||(document.hidden&&(n++%4)))return;fetch(u(k),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject({code:'http-'+r.status})).then(v=>{const raw=v&&v.j!==undefined?v.j:null;if(raw===last)return;last=raw;let dat;try{dat=raw?JSON.parse(raw):undefined}catch(e){dat=undefined}ok({exists:dat!==undefined,data:()=>dat})}).catch(e=>{if(err)err({code:'unavailable'})})};
+   pull();const iv=setInterval(pull,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});return()=>{stop=true;clearInterval(iv)}}}}}}
+async function dbInit(){
+ let fb=FBURL;try{const q=new URLSearchParams(location.search).get('fb');if(q){localStorage.setItem('ms-fb',q.replace(/\/+$/,''))}fb=fb||localStorage.getItem('ms-fb')||''}catch(e){}
+ if(window.claude&&claude.use){const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);if(db)return {db,w:!!(us&&us.canEdit&&us.canEdit())}}
+ if(/^(https:\/\/|http:\/\/localhost)/.test(fb))return {db:fbShim(fb),w:true};
+ return null}
 (async()=>{try{
- if(!(window.claude&&claude.use))return;
- const [db,us]=await Promise.all([claude.use('db'),claude.use('user')]);
- if(!db)return;
- CANW=!!(us&&us.canEdit&&us.canEdit());
+ const I=await dbInit();if(!I)return;const db=I.db;
+ CANW=I.w;
  DBX=db;document.body.classList.toggle('ro',!CANW);
  Object.keys(DBK).forEach(dbSub);
 }catch(e){}})();

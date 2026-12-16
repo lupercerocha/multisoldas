@@ -1866,7 +1866,7 @@ function dbSub(k){
 }
 /* banco compartilhado fora do Claude (link do GitHub): Firebase Realtime Database por REST.
    FBURL: endereço do banco, ex. https://NOME-default-rtdb.firebaseio.com ; também aceita ?fb=ENDEREÇO na primeira abertura (fica guardado no navegador) */
-const FBURL='';
+const FBURL='https://multisoldas-cltv-default-rtdb.firebaseio.com';
 function fbShim(base){
  const u=k=>base+'/cenario/'+k+'.json';
  return {doc(path){const k=path.split('/').pop();return {

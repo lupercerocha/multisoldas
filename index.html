@@ -516,7 +516,7 @@ dialog.dlg.wide .db{max-height:calc(100dvh - 58px);padding:10px 12px 16px;gap:10
 .ib:hover .ibp,.ib:focus .ibp{display:block}
 .ib .ibp b{font-weight:700}.ib .ibp p{margin:0 0 6px}.ib .ibp p:last-child{margin:0}
 .onlyprint{display:none}
-@media print{.ib{display:none!important}.onlyprint{display:block!important}}
+@media print{.ib{display:none!important}.onlyprint{display:block!important}.pfbar{display:none!important}.pfin{width:100%!important}.pfvp{overflow:visible!important;max-height:none!important}}
 #popChips{display:flex;flex-wrap:wrap;gap:6px}#popChips button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:6px 12px;border-radius:12px;line-height:1.2;max-width:190px}#popChips button b{font:800 12px var(--display);letter-spacing:.04em}#popChips button small{display:none}
 #popChips button{position:relative;background:#F7F8FC}
 #popChips button.fech{background:#E9F7EE;color:#1E7B46;border-color:#BFE3CC}
@@ -551,6 +551,15 @@ dialog.dlg.wide .db{max-height:calc(100dvh - 58px);padding:10px 12px 16px;gap:10
 .pstrip span.on{background:var(--teal);color:#fff;border-color:var(--teal)}
 .pstrip span.part{background:var(--teal-soft);color:var(--teal-ink);border:1px dashed var(--teal)}
 .pflow{width:100%;height:auto;display:block}
+.pfbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.pfbar button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:36px;height:34px;padding:0 10px;font:700 15px var(--body);cursor:pointer}
+.pfbar button:hover{background:var(--teal-soft)}
+.pfpct{font-weight:700;min-width:48px;text-align:center}
+.pfhint{color:var(--muted);font-size:12.5px}
+.pfvp{overflow:auto;max-height:80vh;border-radius:8px;cursor:grab;touch-action:pan-x pan-y}
+.pfvp.drag{cursor:grabbing;user-select:none}
+.pfin{width:100%}
+.pfz.full{position:fixed;inset:0;z-index:9999;background:var(--bg);padding:14px 18px;overflow:hidden}.pfz.full .pfvp{max-height:calc(100vh - 80px);height:calc(100vh - 80px)}
 .pflow text{font-family:var(--body)}
 .pleg2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
 .pleg2 i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -1795,6 +1804,14 @@ const POPFECH=['REP','INT','LBC','IND','MAN','ORÇ'];/* POPs fechados: ficam com
 const POPORD=['REP','INT','LBC','IND','MAN','ORÇ','REC','FAT','LOG','CLI','POS','COB','RET'];
 let POPC='REP';
 document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('.ib');if(!b)return;const q=b.querySelector('.ibp');if(!q)return;q.style.left='0';q.style.right='auto';const a=q.getBoundingClientRect();if(a.right>innerWidth-10){q.style.left='auto';q.style.right='0'}});
+function pfSet(inn,z){z=Math.max(.6,Math.min(4,z));const vp=inn.parentNode,r=(vp.scrollLeft+vp.clientWidth/2)/vp.scrollWidth,q=(vp.scrollTop+vp.clientHeight/2)/vp.scrollHeight;inn.dataset.z=z;inn.style.width=(z*100)+'%';const b=inn.closest('.pfz').querySelector('.pfpct');if(b)b.textContent=Math.round(z*100)+'%';vp.scrollLeft=r*vp.scrollWidth-vp.clientWidth/2;vp.scrollTop=q*vp.scrollHeight-vp.clientHeight/2}
+function pfFull(btn){const z=btn.closest('.pfz'),on=z.classList.toggle('full');btn.textContent=on?'Fechar':'Tela cheia';pfSet(z.querySelector('.pfin'),1);document.body.style.overflow=on?'hidden':''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const z=document.querySelector('.pfz.full');if(z){z.querySelector('.pfbar button:nth-of-type(4)').click()}}});
+function pfZoom(btn,d){const inn=btn.closest('.pfz').querySelector('.pfin'),z=+inn.dataset.z;pfSet(inn,d===0?1:z+d*.25)}
+(()=>{const dn=document;dn.addEventListener('wheel',e=>{const vp=e.target.closest&&e.target.closest('.pfvp');if(!vp||!(e.ctrlKey||e.metaKey))return;e.preventDefault();const inn=vp.querySelector('.pfin');pfSet(inn,+inn.dataset.z*(e.deltaY<0?1.12:1/1.12))},{passive:false});
+let dr=null;dn.addEventListener('mousedown',e=>{const vp=e.target.closest&&e.target.closest('.pfvp');if(!vp||e.button)return;dr={vp,x:e.clientX,y:e.clientY,l:vp.scrollLeft,t:vp.scrollTop};vp.classList.add('drag')});
+dn.addEventListener('mousemove',e=>{if(!dr)return;dr.vp.scrollLeft=dr.l-(e.clientX-dr.x);dr.vp.scrollTop=dr.t-(e.clientY-dr.y)});
+dn.addEventListener('mouseup',()=>{if(dr){dr.vp.classList.remove('drag');dr=null}})})();
 function popFlow(F){
  const CW=168,LH0=30,RH=68,BW=144,BH=44,GW=54,GH=27,L={};F.cols.forEach((c,i)=>L[c[0]]=i);
  const rows=Math.max(...F.n.map(x=>x[2]))+1,W=F.cols.length*CW,H=LH0+rows*RH+8,cx=l=>L[l]*CW+CW/2,cy=r=>LH0+r*RH+RH/2,P={};
@@ -1835,7 +1852,7 @@ function renderPop(code){
   <div class="pmeta"><div><span>Processo</span><b>${code} · ${P.nome}</b></div><div><span>Executa</span><b>${P.exec}</b></div><div><span>Dono</span><b>${P.dono}</b></div><div><span>Versão</span><b>${P.ver}</b></div><div><span>Data</span><b>${P.data}</b></div></div></div>
  <div class="pgrid"><div class="pcol">
   <div class="card psec o1"><h3><span class="hn">1</span>Onde este POP está no processo</h3><div class="pstrip">${POPORD.map(c=>`<span class="${c===code?'on':P.part.includes(c)?'part':''}" title="${(CRON.find(x=>x[0]===c)||[,''])[1]||(POPS[c]&&POPS[c].nome)||''}">${c}</span>`).join('')}</div><p class="lead">Este POP é o <b>${code}</b> e se liga a ${P.part.join(', ')}. As caixas tracejadas são de outros POPs; as numeradas são os passos deste.</p></div>
-  <div class="card psec pflowsec o3"><h3><span class="hn">2</span>Fluxograma</h3>${popFlow(P.flow)}<div class="pleg2"><span><i style="border:2px solid var(--lane-rep)"></i>passo deste POP</span><span><i style="border:1px dashed var(--muted)"></i>outro POP</span><span><i style="background:var(--teal-soft);border:1px solid var(--teal)"></i>decisão</span><span><i style="background:var(--deny-soft);border:1px solid var(--deny)"></i>fim sem venda</span></div></div>
+  <div class="card psec pflowsec o3"><h3><span class="hn">2</span>Fluxograma</h3><div class="pfz"><div class="pfbar no-print"><button type="button" onclick="pfZoom(this,-1)" title="Diminuir o fluxograma" aria-label="Diminuir">−</button><span class="pfpct">100%</span><button type="button" onclick="pfZoom(this,1)" title="Aumentar o fluxograma" aria-label="Aumentar">+</button><button type="button" onclick="pfZoom(this,0)" title="Voltar ao tamanho normal">Ajustar</button><button type="button" onclick="pfFull(this)" title="Abrir o fluxograma em tela cheia. Esc fecha.">Tela cheia</button><span class="pfhint">Ctrl + roda do mouse também dá zoom. Arraste para mover.</span></div><div class="pfvp"><div class="pfin" data-z="1">${popFlow(P.flow)}</div></div></div><div class="pleg2"><span><i style="border:2px solid var(--lane-rep)"></i>passo deste POP</span><span><i style="border:1px dashed var(--muted)"></i>outro POP</span><span><i style="background:var(--teal-soft);border:1px solid var(--teal)"></i>decisão</span><span><i style="background:var(--deny-soft);border:1px solid var(--deny)"></i>fim sem venda</span></div></div>
   <div class="card psec o5"><h3><span class="hn">3</span>Quem participa</h3><table class="ppap"><tbody>${P.pap.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div>
  <div class="card psec o2"><h3><span class="hn">4</span>Por que este processo existe</h3><div class="pwhy">${P.why.map(x=>`<p>${x}</p>`).join('')}</div>
    <div class="pse"><div><b>Começa quando</b>${P.ini}</div><div><b>Termina quando</b>${P.fim}</div><div><b>Precisa ter</b><ul>${P.ent.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>Entrega</b><ul>${P.sai.map(x=>`<li>${x}</li>`).join('')}</ul></div></div></div>

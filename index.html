@@ -1144,6 +1144,8 @@ const PROCM={};
  MEETS.push({id,y:+iso.slice(0,4),hr:'7h30 às 10h30',d,w,t:'Reunião '+String(5+k).padStart(2,'0'),sub:st.length>1?`${c} ${i+1}/${st.length} · ${sn}`:`${c} · ${sn}`,st:'sched',tip:`${n} (${c}), reunião ${i+1} de ${st.length}: ${sn}`,get body(){return mbody(this.hr,LOCCD,`${n} (${c}), reunião ${i+1} de ${st.length}: ${sn.toLowerCase()}.`,it,extra)}});
  MT[id]=[iso+'T07:30:00-03:00',iso+'T10:30:00-03:00'];MT0[id]=MT[id].slice();PROCM[c].push(id);k++})})})();
 PROCM['ORÇ']=['m5'];
+/* Reunião 05 (REC): remarcada de 15/12 para quarta, 16/12, das 11h às 12h30 */
+MT.m6=['2026-12-16T11:00:00-03:00','2026-12-16T12:30:00-03:00'];MT0.m6=MT.m6.slice();
 /* fonte única das datas: MT (início e fim de cada reunião) + ajustes feitos no calendário (ms-mt). Tudo o mais é derivado daqui */
 const WDN=['dom','seg','ter','qua','qui','sex','sáb'];
 const hmOf=iso=>{const h=+iso.slice(11,13),mi=iso.slice(14,16);return h+'h'+(mi==='00'?'':mi)};
@@ -1783,7 +1785,7 @@ function popFlow(F){
   s+=sh+tx+badge});
  return s+'</svg>'}
 const ib=h=>`<button type="button" class="ib" aria-label="Mais detalhes">i<span class="ibp">${h}</span></button>`;
-const POPNEXT_=()=>{try{const id=nextDes();return (CRON.find(x=>x[3][0]===id)||[])[0]||''}catch(e){return ''}};
+const POPNEXT_=()=>{try{const lv=[...new Set(CRON.map(r=>r[3][0]))].find(i=>mst(mById(i))==='live'),id=lv||nextDes();return (CRON.find(x=>x[3][0]===id)||[])[0]||''}catch(e){return ''}};
 let POPNEXT='';
 function renderPop(code){
  POPNEXT=POPNEXT_();
